@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Drag & Drop Translator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f7f6;
+      color: #2c3e50;
+      padding: 20px;
+    }
+    h2 { color: #28a745; }
+
+    #inputText {
+      width: 100%;
+      height: 120px;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      margin-bottom: 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr); /* 5 now since English included */
+      gap: 15px;
+    }
+
+    .lang-box {
+      border: 2px dashed #20c997;
+      border-radius: 10px;
+      padding: 15px;
+      min-height: 160px;
+      text-align: center;
+      background: #ecf9f0;
+      transition: background 0.3s, transform 0.2s;
+      position: relative;
+    }
+
+    .lang-box.dragover {
+      background: #d4f5e5;
+      transform: scale(1.05);
+    }
+
+    .lang-title {
+      font-weight: bold;
+      margin-bottom: 10px;
+      color: #28a745;
+    }
+
+    .output {
+      margin-top: 10px;
+      font-size: 14px;
+      min-height: 40px;
+    }
+
+    .actions {
+      margin-top: 8px;
+    }
+
+    .actions button {
+      background: #28a745;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      margin: 3px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 0.3s, transform 0.2s;
+    }
+
+    .actions button:hover {
+      background: #20c997;
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+  <h2>🌐 Drag & Drop Translator</h2>
+
+  <textarea id="inputText" placeholder="Type your text here..." draggable="true"></textarea>
+
+  <div class="grid">
+    <div class="lang-box" data-lang="en">
+      <div class="lang-title">English</div>
+      <div class="output"></div>
+      <div class="actions">
+        <button class="copy-btn">Copy</button>
+        <button class="speak-btn">Speak</button>
+      </div>
+    </div>
+    <div class="lang-box" data-lang="hi">
+      <div class="lang-title">Hindi</div>
+      <div class="output"></div>
+      <div class="actions">
+        <button class="copy-btn">Copy</button>
+        <button class="speak-btn">Speak</button>
+      </div>
+    </div>
+    <div class="lang-box" data-lang="fr">
+      <div class="lang-title">French</div>
+      <div class="output"></div>
+      <div class="actions">
+        <button class="copy-btn">Copy</button>
+        <button class="speak-btn">Speak</button>
+      </div>
+    </div>
+    <div class="lang-box" data-lang="es">
+      <div class="lang-title">Spanish</div>
+      <div class="output"></div>
+      <div class="actions">
+        <button class="copy-btn">Copy</button>
+        <button class="speak-btn">Speak</button>
+      </div>
+    </div>
+    <div class="lang-box" data-lang="de">
+      <div class="lang-title">German</div>
+      <div class="output"></div>
+      <div class="actions">
+        <button class="copy-btn">Copy</button>
+        <button class="speak-btn">Speak</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const input = document.getElementById("inputText");
+    const boxes = document.querySelectorAll(".lang-box");
+
+    // Drag start from textarea
+    input.addEventListener("dragstart", (e) => {
+      e.dataTransfer.setData("text", input.value.trim());
+    });
+
+    // Handle drag/drop translation
+    boxes.forEach(box => {
+      box.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        box.classList.add("dragover");
+      });
+
+      box.addEventListener("dragleave", () => {
+        box.classList.remove("dragover");
+      });
+
+      box.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        box.classList.remove("dragover");
+
+        const text = e.dataTransfer.getData("text");
+        const targetLang = box.getAttribute("data-lang");
+        const output = box.querySelector(".output");
+
+        if (!text) return;
+        output.textContent = "Translating...";
+
+        // English box = just show original text
+        if (targetLang === "en") {
+          output.textContent = text;
+          return;
+        }
+
+        try {
+          const response = await fetch(
+            `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|${targetLang}`
+          );
+          const data = await response.json();
+          output.textContent = data.responseData.translatedText;
+        } catch (err) {
+          output.textContent = "⚠️ Error translating!";
+        }
+      });
+
+      // Copy button
+      box.querySelector(".copy-btn").addEventListener("click", () => {
+        const text = box.querySelector(".output").textContent;
+        if (text) {
+          navigator.clipboard.writeText(text);
+          alert("✅ Copied: " + text);
+        }
+      });
+
+      // Speak button
+      box.querySelector(".speak-btn").addEventListener("click", () => {
+        const text = box.querySelector(".output").textContent;
+        const lang = box.getAttribute("data-lang");
+        if (text) {
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = lang;
+          speechSynthesis.speak(utterance);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
